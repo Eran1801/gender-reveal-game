@@ -189,6 +189,7 @@ function connectMqtt(i=0){
     let d;try{d=JSON.parse(payload.toString())}catch(e){return}
     if(isHost&&topic===intentTopic){
       if(d.type==='buzz'&&S.phase==='play'&&S.buzz===null&&!S.tried.includes(d.player)){S.buzz=d.player;render();}
+      if(d.type==='open'&&S.phase==='win'&&!S.opened){S.opened=true;render();confetti();}
     }else if(!isHost&&topic===stateTopic){
       const prevOpened=S.opened;
       Object.assign(S,d);S.qs=QUESTIONS;fill();render();
@@ -252,7 +253,7 @@ function renderWin(){
   $('chest').classList.toggle('open',S.opened);
   $('wbox').classList.toggle('shown',S.opened);
   $('reveal').textContent=S.opened?'עכשיו פותחות את התיבה האמיתית!':'';
-  $('openBtn').classList.toggle('hide',S.opened||!isHost);
+  $('openBtn').classList.toggle('hide',S.opened);
   $('again').classList.toggle('hide',!S.opened||!isHost);
 }
 
@@ -320,7 +321,10 @@ $('qcard').addEventListener('click',e=>{
   if(e.target.id==='yes')answer(true);
   if(e.target.id==='no')answer(false);
 });
-$('openBtn').addEventListener('click',()=>{S.opened=true;renderWin();confetti();});
+$('openBtn').addEventListener('click',()=>{
+  if(isHost){S.opened=true;render();confetti();}
+  else if(mqttClient&&connected){mqttClient.publish(intentTopic,JSON.stringify({type:'open',ts:Date.now()}),{qos:1});}
+});
 $('again').addEventListener('click',()=>{Object.assign(S,{phase:'setup',qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,opened:false});fill();render();});
 
 function start(d){
