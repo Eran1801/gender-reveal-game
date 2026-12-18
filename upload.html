@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחק חשיפת המין</title>
+<meta name="claude:search" content="משחק לוח לחשיפת מין התינוק: שתי שחקניות מתחרות מי לוחצת ראשונה על כפתור כדי לענות על שאלה ומתקדמות צעד בכל תשובה נכונה. מי שמגיעה ראשונה לסוף פותחת תיבת הפתעה שממנה מתפרצות נשיקות שפתון בוורוד ובכחול, לפני פתיחת התיבה האמיתית. לוח בוורוד ותכלת בסגנון משחק קופסה, עם מסך הגדרות להזנת השאלות. Gender reveal board game, trivia race.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--pink:#ff7eb3;--blue:#5aaeff;--pl:light-dark(#ffd9e8,#4a2a40);--bl:light-dark(#d6ebff,#23345a);--bg:light-dark(#fff5fa,#1c1830);--ink:light-dark(#2a2346,#fdf6ff);--card:light-dark(#ffffff,#2a2546);--acc:linear-gradient(120deg,var(--pink),var(--blue));--p1:#ff5fa0;--p2:#3d95ff;--mute:light-dark(#6c6488,#c8c0e4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 0 0,var(--pl),transparent 55%),radial-gradient(circle at 100% 100%,var(--bl),transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:17px/1.55 Rubik,Arial,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Secular One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:3px solid var(--ink);border-radius:14px;background:var(--card);padding:8px 18px;font-weight:600;box-shadow:0 4px 0 var(--ink);transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{text-align:center;padding:28px 16px 8px}
+header h1{font-size:clamp(34px,7vw,52px)}
+header p{margin:8px 0 0;color:var(--mute)}
+</style>
+<header>
+  <h1><span style="color:var(--p2)">בן</span> או <span style="color:var(--p1)">בת</span>?</h1>
+  <p>מי שלוחצת ראשונה עונה. עונים נכון, מתקדמים צעד. מי שמגיעה לסוף פותחת את תיבת ההפתעה.</p>
+</header>
+
+<style>
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:22px}
+.setup{display:grid;gap:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=number],textarea{width:100%;font-size:16px;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:var(--bg)}
+textarea{min-height:260px;resize:vertical;line-height:1.6}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.go{background:var(--acc);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25);font-size:20px;padding:12px 28px;justify-self:center}
+#err{color:#d4321c;font-weight:600;text-align:center;margin:0}
+</style>
+<main class="wrap">
+<section id="setup" class="panel setup">
+  <h2 style="font-size:32px">הכנות למשחק</h2>
+  <div class="row">
+    <div><label for="n1">שחקנית ראשונה</label><input type="text" id="n1" value="אימיז"></div>
+    <div><label for="n2">שחקנית שנייה</label><input type="text" id="n2" value="מיקס"></div>
+    <div><label for="steps">כמה צעדים עד הסוף</label><input type="number" id="steps" min="2" max="15" value="6"><p class="hint">עם 15 שאלות, כל אחת עונה על 7–8. בין 5 ל-6 צעדים יוצא מותח.</p></div>
+  </div>
+  <div>
+    <label for="qs">השאלות, אחת בכל שורה</label>
+    <textarea id="qs" placeholder="באיזה חודש אני אמורה ללדת? | יוני&#10;מה המשקל שלי כשנולדתי? | 3.2 ק״ג&#10;איזה אוכל אני הכי רוצה בהיריון? | אבטיח"></textarea>
+    <p class="hint">כותבים את התשובה אחרי קו |. במשחק היא מוסתרת מאחורי תמונה של תינוק (בשאלה אחת בן, בבאה בת), ומופיעה כשלוחצים על התמונה.</p>
+    
+  </div>
+  <p id="err"></p>
+  <button type="button" class="go" id="start">מתחילות!</button>
+</section>
+
+<style>
+#game{display:grid;gap:22px}
+.track{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch;padding:16px;background:var(--card);border:3px solid var(--ink);border-radius:26px;box-shadow:0 6px 0 var(--ink)}
+.lanes{display:grid;gap:14px}
+.lane{display:flex;align-items:center;gap:6px;padding:8px;border-radius:18px;border:3px solid transparent}
+.lane.on{border-color:var(--ink);background:var(--bg)}
+.who2{flex:none;width:76px;display:grid;justify-items:center;gap:2px;font-weight:600;font-size:14px;text-align:center}
+.cell{position:relative;flex:1;max-width:64px;aspect-ratio:1;border:3px solid var(--ink);border-radius:12px;display:grid;place-items:center;font:20px "Secular One",sans-serif}
+.l0 .cell{background:var(--pl)}.l1 .cell{background:var(--bl)}
+.cell.done{opacity:.45}
+.cell.bonus{background:#fff!important;color:#2a2346}.cell.bonus svg{width:80%}
+.cell .tok{position:absolute;inset:auto;width:80%;height:80%;font-size:14px}
+.goal{display:grid;place-items:center;gap:6px;width:clamp(84px,16vw,140px);border-radius:20px;background:var(--acc);border:3px solid var(--ink);padding:10px;color:#fff;font-weight:600;text-align:center;font-size:14px}
+.goal svg{width:80%}
+.tok{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font:600 15px Rubik,sans-serif;box-shadow:0 3px 0 var(--ink)}
+.tok.jump{animation:jump .6s}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px) scale(1.15)}}
+@media(max-width:560px){.who2{width:52px;font-size:12px}.cell{font-size:14px;border-width:2px;border-radius:8px}.lane{gap:3px;padding:5px}.track{padding:10px;gap:8px}}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:24px;text-align:center;display:grid;gap:14px}
+.card .who{font-weight:600;color:var(--mute)}
+.card h3{font-size:clamp(26px,5vw,38px)}
+.ans{font-size:20px;font-weight:600;color:var(--p1)}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.yes{background:#21a06a;color:#fff}.no{background:#e2452c;color:#fff}
+.buzz{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buzz:has(.bz:only-child){grid-template-columns:minmax(0,320px);justify-content:center}
+.bz{min-height:110px;border-radius:22px;font:30px "Secular One",sans-serif;color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 7px 0 var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.25)}.bz small{font:600 15px Rubik,sans-serif}.bz:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
+.b0{background:var(--p1)}.b1{background:var(--p2)}
+.babies{display:flex;gap:14px;justify-content:center}.baby{display:grid;justify-items:center;gap:2px;width:96px;padding:8px;border-radius:18px;box-shadow:0 3px 0 var(--ink)}.baby svg{width:58px}.baby span{font-weight:600}.baby{width:120px;margin:0 auto}.baby svg{width:76px}.baby span{font-size:14px}.boy{background:var(--bl)}.girl{background:var(--pl)}.baby:hover{transform:rotate(-4deg)}
+.ansbox{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px;border:3px solid var(--ink);border-radius:18px;animation:pop .4s}.ansbox svg{width:54px;flex:none}.ansbox .ans{color:var(--ink)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.small{font-size:15px;min-height:40px;padding:6px 14px;box-shadow:0 3px 0 var(--ink)}
+.count{font-size:14px;color:var(--mute)}
+</style>
+<section id="game" class="hide">
+  <div class="track"><div class="lanes" id="lanes"></div><div class="goal" id="goal"></div></div>
+  <div class="card" id="qcard"></div>
+</section>
+</main>
+
+<style>
+#win{position:fixed;inset:0;background:linear-gradient(120deg,var(--pl),var(--bg) 50%,var(--bl));display:grid;place-items:center;z-index:9;overflow:hidden;padding:16px}
+.wbox{text-align:center;display:grid;gap:18px;justify-items:center;position:relative;z-index:2}
+.wbox h2{font-size:clamp(32px,7vw,52px)}
+.chest{position:relative;width:230px;height:240px;margin-top:40px}
+.base{position:absolute;bottom:0;inset-inline:15px;height:150px;background:linear-gradient(90deg,transparent 44%,#fff 44% 56%,transparent 56%),linear-gradient(120deg,var(--pink),var(--blue));border:4px solid var(--ink);border-radius:10px}
+.lid{position:absolute;bottom:146px;inset-inline:0;height:50px;background:linear-gradient(90deg,transparent 44%,#fff 44% 56%,transparent 56%),linear-gradient(120deg,var(--pink),var(--blue));border:4px solid var(--ink);border-radius:10px;transition:transform 1s cubic-bezier(.3,1.6,.5,1),opacity 1s;z-index:3}
+.lid::before,.lid::after{content:"";position:absolute;top:-34px;width:46px;height:34px;border:4px solid var(--ink);border-radius:50% 50% 0 50%;background:var(--card)}
+.lid::before{left:calc(50% - 46px);transform:rotate(15deg)}.lid::after{left:50%;border-radius:50% 50% 50% 0;transform:rotate(-15deg)}
+.open .lid{transform:translate(-90px,-170px) rotate(-35deg);opacity:0}
+#reveal{font-size:clamp(30px,7vw,52px);min-height:1.1em;background:linear-gradient(120deg,var(--p1),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transition:opacity .8s 1.6s}
+.open~#reveal,.shown #reveal{opacity:1}
+.kiss{position:fixed;z-index:1;opacity:0;animation:burst cubic-bezier(.2,.7,.4,1) forwards;pointer-events:none}.kiss svg{display:block;width:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}8%{opacity:1}40%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(var(--r));opacity:1}100%{transform:translate(calc(-50% + var(--dx)*1.25),calc(-50% + 110vh)) rotate(calc(var(--r)*4));opacity:1}}
+</style>
+<section id="win" class="hide">
+  <div class="wbox" id="wbox">
+    <h2 id="wtitle"></h2>
+    <p id="wsub" style="margin:0;color:var(--mute)"></p>
+    <div class="chest" id="chest">
+
+      <div class="lid"></div><div class="base"></div>
+    </div>
+    <h2 id="reveal"></h2>
+    <button type="button" class="go" id="openBtn">פתחי את התיבה</button>
+    <button type="button" class="small hide" id="again">משחק חדש</button>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const GIFT='<svg viewBox="0 0 60 60" aria-label="תיבת הפתעה"><rect x="8" y="24" width="44" height="30" rx="4" fill="#fff" stroke="#241a10" stroke-width="3"/><rect x="5" y="16" width="50" height="11" rx="3" fill="#fff" stroke="#241a10" stroke-width="3"/><path d="M30 16v38" stroke="#241a10" stroke-width="5"/><path d="M30 16c-6-12-18-8-12-1zM30 16c6-12 18-8 12-1z" fill="#fff" stroke="#241a10" stroke-width="3"/></svg>';
+let S={phase:'setup',names:['אימיז','מיקס'],text:'',steps:6,secret:null,qs:[],qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,why:'',opened:false,moved:-1};
+const KISS='<svg viewBox="0 0 200 120" aria-label="נשיקת בונוס"><path d="M8 60C35 22 68 14 100 40C132 14 165 22 192 60C160 68 130 70 100 64C70 70 40 68 8 60Z" fill="#fff" stroke="#2a2346" stroke-width="7"/><path d="M8 60C40 70 70 74 100 68C130 74 160 70 192 60C168 104 132 116 100 114C68 116 32 104 8 60Z" fill="#fff" stroke="#2a2346" stroke-width="7"/></svg>';
+const bonus=()=>{const b=new Set([Math.round(S.steps/3),Math.round(2*S.steps/3)]);b.delete(0);b.delete(S.steps);return b};
+const LIPS='<svg viewBox="0 0 200 120"><path d="M8 60C35 22 68 14 100 40C132 14 165 22 192 60C160 68 130 70 100 64C70 70 40 68 8 60Z" fill="currentColor"/><path d="M8 60C40 70 70 74 100 68C130 74 160 70 192 60C168 104 132 116 100 114C68 116 32 104 8 60Z" fill="currentColor"/><path d="M8 60C40 70 70 72 100 66C130 72 160 70 192 60" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="5"/></svg>';
+const BABY=k=>{const c=k==='boy'?'#3d95ff':'#ff5fa0';return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="56" r="34" fill="#ffe0c7" stroke="#2a2346" stroke-width="3"/>${k==='boy'?`<path d="M18 50C18 22 82 22 82 50Z" fill="${c}" stroke="#2a2346" stroke-width="3"/><circle cx="50" cy="20" r="7" fill="#fff" stroke="#2a2346" stroke-width="3"/>`:`<path d="M44 26c2-8 12-8 10 0" fill="none" stroke="#2a2346" stroke-width="3"/><path d="M50 22L34 12v20zM50 22l16-10v20z" fill="${c}" stroke="#2a2346" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="22" r="5" fill="${c}" stroke="#2a2346" stroke-width="3"/>`}<circle cx="38" cy="58" r="4" fill="#2a2346"/><circle cx="62" cy="58" r="4" fill="#2a2346"/><circle cx="30" cy="68" r="5" fill="${c}" opacity=".45"/><circle cx="70" cy="68" r="5" fill="${c}" opacity=".45"/><path d="M42 72q8 7 16 0" fill="none" stroke="#2a2346" stroke-width="3" stroke-linecap="round"/></svg>`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem('reveal-setup',JSON.stringify({names:S.names,text:S.text,steps:S.steps}))}catch(e){}};
+
+function fill(){$('n1').value=S.names[0];$('n2').value=S.names[1];$('qs').value=S.text;$('steps').value=S.steps}
+
+function render(){
+  $('setup').classList.toggle('hide',S.phase!=='setup');
+  $('game').classList.toggle('hide',S.phase!=='play');
+  $('win').classList.toggle('hide',S.phase!=='win');
+  if(S.phase==='play')renderGame();
+  if(S.phase==='win')renderWin();
+}
+
+function renderGame(){
+  const B=bonus(),ini=i=>esc(S.names[i].trim().charAt(0)||i+1);
+  $('lanes').innerHTML=[0,1].map(p=>{
+    const tok=`<span class="tok ${S.moved===p?'jump':''}" style="background:var(--p${p+1})">${ini(p)}</span>`;
+    let c='';
+    for(let i=1;i<S.steps;i++)c+=`<div class="cell ${B.has(i)?'bonus':''} ${i<S.pos[p]?'done':''}">${S.pos[p]===i?tok:(B.has(i)?KISS:i)}</div>`;
+    return `<div class="lane l${p} ${S.buzz===p?'on':''}"><div class="who2">${S.pos[p]===0?tok:`<span class="tok" style="background:var(--p${p+1});opacity:.35">${ini(p)}</span>`}${esc(S.names[p])}</div>${c}</div>`;
+  }).join('');
+  $('goal').innerHTML=GIFT+'<span>תיבת ההפתעה</span>';
+  const q=S.qs[S.qi];
+  const N=i=>esc(S.names[i]);
+  let act;
+  if(S.buzz===null){
+    const left=[0,1].filter(p=>!S.tried.includes(p));
+    act=`<div class="who">${S.tried.length?`לא נכון! ${N(S.tried[0])} בחוץ. ${N(left[0])}, רוצה לנסות?`:'מי שלוחצת ראשונה עונה'}</div>
+    <div class="buzz">${left.map(p=>`<button type="button" class="bz b${p}" data-b="${p}">${N(p)}<small>אני יודעת!</small></button>`).join('')}</div>
+    <div><button type="button" class="small" id="skip">${S.tried.length?'אף אחת, לשאלה הבאה':'דלגי על השאלה'}</button></div>`;
+  }else{
+    act=`<div class="who" style="color:var(--p${S.buzz+1});font-size:20px">${N(S.buzz)} לחצה ראשונה!</div>
+    <div class="btns"><button type="button" class="yes" id="yes">נכון, צעד קדימה</button><button type="button" class="no" id="no">לא נכון</button></div>`;
+  }
+  $('qcard').innerHTML=(S.msg?`<div class="msg">${S.msg}</div>`:'')+`<h3>${esc(q.q)}</h3>
+    ${(()=>{const k=S.qi%2?'girl':'boy';return S.ans?`<div class="ansbox ${k}">${BABY(k)}<div class="ans">${q.a?esc(q.a):'לא הוזנה תשובה לשאלה הזו'}</div></div>`:`<div><button type="button" class="baby ${k}" id="showA" aria-label="הצג תשובה">${BABY(k)}<span>לחצי לתשובה</span></button></div>`})()}
+    ${act}
+    <div class="count">שאלה ${S.qi+1} מתוך ${S.qs.length}</div>`;
+  S.moved=-1;
+}
+
+function renderWin(){
+  if(S.winner==='tie'){$('wtitle').textContent='תיקו!';$('wsub').textContent='פותחות את התיבה ביחד';}
+  else{$('wtitle').textContent=`${S.names[S.winner]} הגיעה לסוף!`;$('wsub').textContent=S.why||'הגיע הזמן לפתוח את התיבה';}
+  $('chest').classList.toggle('open',S.opened);
+  $('wbox').classList.toggle('shown',S.opened);
+  $('reveal').textContent=S.opened?'עכשיו פותחות את התיבה האמיתית!':'';
+  $('openBtn').classList.toggle('hide',S.opened);
+  $('again').classList.toggle('hide',!S.opened);
+}
+
+function next(){
+  S.qi++;S.buzz=null;S.tried=[];S.ans=false;S.pick=null;
+  if(S.qi>=S.qs.length){
+    S.winner=S.pos[0]===S.pos[1]?'tie':(S.pos[0]>S.pos[1]?0:1);
+    S.why='נגמרו השאלות, והיא הכי קרובה לסוף';S.phase='win';S.opened=false;
+  }
+  render();
+}
+function answer(ok){
+  const p=S.buzz;S.msg='';
+  if(ok){
+    S.pos[p]++;S.moved=p;const n=esc(S.names[p]);
+    S.msg=bonus().has(S.pos[p])?`נכון! ${n} מקבלת <b>נשיקה</b>, ונחתה על משבצת בונוס: <b class=w>נשיקה לבנה!</b>`:`נכון! ${n} מקבלת <b>נשיקה</b>`;
+    if(S.pos[p]>=S.steps){S.winner=p;S.why='';S.phase='win';S.opened=false;return render();}
+    return next();
+  }
+  S.tried.push(p);S.buzz=null;
+  if(S.tried.length>1)return next();
+  render();
+}
+
+function confetti(){
+  const r=$('chest').getBoundingClientRect(),w=$('win'),cx=r.left+r.width/2,cy=r.top+r.height*.55;
+  for(let i=0;i<80;i++){
+    const k=document.createElement('div');k.className='kiss';
+    const sz=26+Math.random()*44;
+    k.style.cssText=`left:${cx}px;top:${cy}px;width:${sz}px;color:${i%2?'var(--p1)':'var(--p2)'};--dx:${(Math.random()*2-1)*48}vw;--dy:${-(18+Math.random()*45)}vh;--r:${(Math.random()*2-1)*50}deg;animation-duration:${3.2+Math.random()*2.5}s;animation-delay:${.5+Math.random()*1.6}s`;
+    k.innerHTML=LIPS;w.appendChild(k);setTimeout(()=>k.remove(),10000);
+  }
+}
+
+$('n1').addEventListener('input',e=>{S.names[0]=e.target.value;save()});
+$('n2').addEventListener('input',e=>{S.names[1]=e.target.value;save()});
+$('qs').addEventListener('input',e=>{S.text=e.target.value;save()});
+$('steps').addEventListener('input',e=>{S.steps=Math.max(2,Math.min(15,+e.target.value||6));save()});
+$('start').addEventListener('click',()=>{
+  const qs=S.text.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf('|');return k<0?{q:l,a:''}:{q:l.slice(0,k).trim(),a:l.slice(k+1).trim()}});
+  if(!qs.length)return $('err').textContent='צריך להכניס לפחות שאלה אחת';
+  $('err').textContent='';
+  Object.assign(S,{qs,qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,phase:'play',opened:false});
+  render();window.scrollTo({top:0,behavior:'smooth'});
+});
+$('qcard').addEventListener('click',e=>{
+  if(e.target.closest('#showA')){S.ans=true;render();}
+  const bz=e.target.closest('[data-b]');if(bz){S.buzz=+bz.dataset.b;render();}
+  if(e.target.id==='skip'){S.msg='';next();}
+  if(e.target.id==='yes')answer(true);
+  if(e.target.id==='no')answer(false);
+});
+$('openBtn').addEventListener('click',()=>{S.opened=true;renderWin();confetti();});
+$('again').addEventListener('click',()=>{S.phase='setup';fill();render();});
+
+function start(d){
+  if(d&&d.phase)Object.assign(S,d);
+  else{try{const o=JSON.parse(localStorage.getItem('reveal-setup')||'null');if(o)Object.assign(S,o)}catch(e){}}
+  fill();render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
