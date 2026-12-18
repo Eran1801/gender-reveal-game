@@ -51,13 +51,23 @@ textarea{min-height:260px;resize:vertical;line-height:1.6}
   <div class="row">
     <div><label for="n1">שחקנית ראשונה</label><input type="text" id="n1" value="אימיז"></div>
     <div><label for="n2">שחקנית שנייה</label><input type="text" id="n2" value="מיקס"></div>
-    <div><label for="steps">כמה צעדים עד הסוף</label><input type="number" id="steps" min="2" max="15" value="6"><p class="hint">עם 15 שאלות, כל אחת עונה על 7–8. בין 5 ל-6 צעדים יוצא מותח.</p></div>
+    <div><label for="steps">כמה צעדים עד הסוף</label><input type="number" id="steps" min="2" max="15" value="6"><p class="hint">יש 11 שאלות מובנות. בין 5 ל-6 צעדים יוצא מותח.</p></div>
   </div>
-  <div>
-    <label for="qs">השאלות, אחת בכל שורה</label>
-    <textarea id="qs" placeholder="באיזה חודש אני אמורה ללדת? | יוני&#10;מה המשקל שלי כשנולדתי? | 3.2 ק״ג&#10;איזה אוכל אני הכי רוצה בהיריון? | אבטיח"></textarea>
-    <p class="hint">כותבים את התשובה אחרי קו |. במשחק היא מוסתרת מאחורי תמונה של תינוק (בשאלה אחת בן, בבאה בת), ומופיעה כשלוחצים על התמונה.</p>
-    
+  <div class="panel" style="box-shadow:none;padding:16px;display:grid;gap:12px">
+    <div id="conn" class="hint" style="margin:0;font-weight:600">מתחבר לחדר המשחק…</div>
+    <div id="roleBox" style="display:grid;gap:8px">
+      <label style="margin:0">מי אני במכשיר הזה?</label>
+      <div class="btns" style="justify-content:flex-start">
+        <button type="button" class="small" data-role="host">מנחה</button>
+        <button type="button" class="small" data-role="0" id="role0">שחקנית ראשונה</button>
+        <button type="button" class="small" data-role="1" id="role1">שחקנית שנייה</button>
+      </div>
+    </div>
+    <div class="btns" style="justify-content:flex-start">
+      <button type="button" class="small" id="share">שיתוף קישור לשחקניות</button>
+      <button type="button" class="small" id="copyLink">העתקת קישור</button>
+    </div>
+    <p class="hint" style="margin:0">השאלות כבר מובנות במשחק. כל שחקנית נכנסת מהקישור בטלפון שלה, בוחרת מי היא, ורואה את הלוח מתעדכן בזמן אמת.</p>
   </div>
   <p id="err"></p>
   <button type="button" class="go" id="start">מתחילות!</button>
@@ -131,21 +141,75 @@ textarea{min-height:260px;resize:vertical;line-height:1.6}
   </div>
 </section>
 
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const GIFT='<svg viewBox="0 0 60 60" aria-label="תיבת הפתעה"><rect x="8" y="24" width="44" height="30" rx="4" fill="#fff" stroke="#241a10" stroke-width="3"/><rect x="5" y="16" width="50" height="11" rx="3" fill="#fff" stroke="#241a10" stroke-width="3"/><path d="M30 16v38" stroke="#241a10" stroke-width="5"/><path d="M30 16c-6-12-18-8-12-1zM30 16c6-12 18-8 12-1z" fill="#fff" stroke="#241a10" stroke-width="3"/></svg>';
 let S={phase:'setup',names:['אימיז','מיקס'],text:'',steps:6,secret:null,qs:[],qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,why:'',opened:false,moved:-1};
+const QUESTIONS=[
+ {q:'מתי אני קמה לפיפי בלילה?',a:'5 בבוקר'},
+ {q:'מה תמיד בא לי לאכול בהריון?',a:'פלאפל'},
+ {q:'מתי אני וערן התחלנו לצאת?',a:'2016'},
+ {q:'כמה קילו עליתי מאז ההריון?',a:'רק 3 קילו'},
+ {q:'באיזה שבוע אני?',a:'16'},
+ {q:'מה התאריך לידה המשוער שלי?',a:'06.06'},
+ {q:'איזה מזל התינוק/ת יהיו?',a:'תאומים'},
+ {q:'כמה חברות הריוניות יש לי בחבורה?',a:'2'},
+ {q:'מה ערן עושה בשבילי הכי הרבה בהריון?',a:'הכל!'},
+ {q:'ממה ערן הכי סובל ממני בהריון?',a:'שהוא צריך להסכים איתי על הכל'},
+ {q:'ממה ערן הכי נהנה בהריון?',a:'שיש לו פרטנרית לאוכל'}
+];
+S.qs=QUESTIONS;
+const params=new URLSearchParams(location.search);
+let room=(params.get('room')||'').replace(/[^a-zA-Z0-9-]/g,'');
+const isHost=params.get('host')==='1'||!room;
+if(!room){room=Math.random().toString(36).slice(2,8);history.replaceState(null,'',location.pathname+'?room='+room+'&host=1');}
+let role=isHost?'host':(localStorage.getItem('reveal-role-'+room)||null);
+if(role!==null&&role!=='host')role=+role;
+const shareUrl=location.origin+location.pathname+'?room='+room;
+let mqttClient=null,connected=false,wasOpened=false;
+const stateTopic='gender-reveal-game/'+room+'/state';
+const intentTopic='gender-reveal-game/'+room+'/intent';
+function setConn(t){const el=$('conn');if(el)el.textContent=t;}
+function publishState(){
+  if(!isHost||!mqttClient||!connected)return;
+  const {phase,names,steps,qi,pos,buzz,tried,ans,msg,winner,why,opened}=S;
+  mqttClient.publish(stateTopic,JSON.stringify({phase,names,steps,qi,pos,buzz,tried,ans,msg,winner,why,opened,ts:Date.now()}),{retain:true,qos:1});
+}
+function connectMqtt(i=0){
+  const brokers=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+  if(typeof mqtt==='undefined'||i>=brokers.length){setConn('אין חיבור לזמן אמת — המשחק עובד במכשיר הזה בלבד');return;}
+  const c=mqtt.connect(brokers[i],{connectTimeout:6000,reconnectPeriod:3000,clientId:'gr-'+Math.random().toString(36).slice(2,12)});
+  mqttClient=c;let settled=false;
+  c.on('connect',()=>{settled=true;connected=true;setConn('מחובר לחדר '+room+' · '+(isHost?'את/ה המנחה':'מחכה למנחה'));
+    c.subscribe(isHost?intentTopic:stateTopic,{qos:1});
+    if(isHost)publishState();});
+  c.on('message',(topic,payload)=>{
+    let d;try{d=JSON.parse(payload.toString())}catch(e){return}
+    if(isHost&&topic===intentTopic){
+      if(d.type==='buzz'&&S.phase==='play'&&S.buzz===null&&!S.tried.includes(d.player)){S.buzz=d.player;render();}
+    }else if(!isHost&&topic===stateTopic){
+      const prevOpened=S.opened;
+      Object.assign(S,d);S.qs=QUESTIONS;fill();render();
+      if(S.opened&&!prevOpened)confetti();
+    }
+  });
+  c.on('error',()=>{if(!settled){settled=true;c.end(true);connectMqtt(i+1);}});
+  c.on('close',()=>{connected=false;});
+}
+
 const KISS='<svg viewBox="0 0 200 120" aria-label="נשיקת בונוס"><path d="M8 60C35 22 68 14 100 40C132 14 165 22 192 60C160 68 130 70 100 64C70 70 40 68 8 60Z" fill="#fff" stroke="#2a2346" stroke-width="7"/><path d="M8 60C40 70 70 74 100 68C130 74 160 70 192 60C168 104 132 116 100 114C68 116 32 104 8 60Z" fill="#fff" stroke="#2a2346" stroke-width="7"/></svg>';
 const bonus=()=>{const b=new Set([Math.round(S.steps/3),Math.round(2*S.steps/3)]);b.delete(0);b.delete(S.steps);return b};
 const LIPS='<svg viewBox="0 0 200 120"><path d="M8 60C35 22 68 14 100 40C132 14 165 22 192 60C160 68 130 70 100 64C70 70 40 68 8 60Z" fill="currentColor"/><path d="M8 60C40 70 70 74 100 68C130 74 160 70 192 60C168 104 132 116 100 114C68 116 32 104 8 60Z" fill="currentColor"/><path d="M8 60C40 70 70 72 100 66C130 72 160 70 192 60" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="5"/></svg>';
 const BABY=k=>{const c=k==='boy'?'#3d95ff':'#ff5fa0';return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="56" r="34" fill="#ffe0c7" stroke="#2a2346" stroke-width="3"/>${k==='boy'?`<path d="M18 50C18 22 82 22 82 50Z" fill="${c}" stroke="#2a2346" stroke-width="3"/><circle cx="50" cy="20" r="7" fill="#fff" stroke="#2a2346" stroke-width="3"/>`:`<path d="M44 26c2-8 12-8 10 0" fill="none" stroke="#2a2346" stroke-width="3"/><path d="M50 22L34 12v20zM50 22l16-10v20z" fill="${c}" stroke="#2a2346" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="22" r="5" fill="${c}" stroke="#2a2346" stroke-width="3"/>`}<circle cx="38" cy="58" r="4" fill="#2a2346"/><circle cx="62" cy="58" r="4" fill="#2a2346"/><circle cx="30" cy="68" r="5" fill="${c}" opacity=".45"/><circle cx="70" cy="68" r="5" fill="${c}" opacity=".45"/><path d="M42 72q8 7 16 0" fill="none" stroke="#2a2346" stroke-width="3" stroke-linecap="round"/></svg>`};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{try{localStorage.setItem('reveal-setup',JSON.stringify({names:S.names,text:S.text,steps:S.steps}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('reveal-setup',JSON.stringify({names:S.names,steps:S.steps}))}catch(e){}};
 
-function fill(){$('n1').value=S.names[0];$('n2').value=S.names[1];$('qs').value=S.text;$('steps').value=S.steps}
+function fill(){$('n1').value=S.names[0];$('n2').value=S.names[1];$('steps').value=S.steps;$('role0').textContent=S.names[0];$('role1').textContent=S.names[1];document.querySelectorAll('[data-role]').forEach(b=>{const r=b.dataset.role==='host'?'host':+b.dataset.role;b.style.outline=(r===role)?'3px solid var(--p1)':'';});$('start').classList.toggle('hide',!isHost);$('n1').disabled=$('n2').disabled=$('steps').disabled=!isHost;}
 
 function render(){
+  publishState();
   $('setup').classList.toggle('hide',S.phase!=='setup');
   $('game').classList.toggle('hide',S.phase!=='play');
   $('win').classList.toggle('hide',S.phase!=='win');
@@ -167,15 +231,16 @@ function renderGame(){
   let act;
   if(S.buzz===null){
     const left=[0,1].filter(p=>!S.tried.includes(p));
+    const mine=isHost?left:left.filter(p=>p===role);
     act=`<div class="who">${S.tried.length?`לא נכון! ${N(S.tried[0])} בחוץ. ${N(left[0])}, רוצה לנסות?`:'מי שלוחצת ראשונה עונה'}</div>
-    <div class="buzz">${left.map(p=>`<button type="button" class="bz b${p}" data-b="${p}">${N(p)}<small>אני יודעת!</small></button>`).join('')}</div>
-    <div><button type="button" class="small" id="skip">${S.tried.length?'אף אחת, לשאלה הבאה':'דלגי על השאלה'}</button></div>`;
+    ${mine.length?`<div class="buzz">${mine.map(p=>`<button type="button" class="bz b${p}" data-b="${p}">${N(p)}<small>אני יודעת!</small></button>`).join('')}</div>`:'<div class="who">מחכה ללחיצה…</div>'}
+    ${isHost?`<div><button type="button" class="small" id="skip">${S.tried.length?'אף אחת, לשאלה הבאה':'דלגי על השאלה'}</button></div>`:''}`;
   }else{
     act=`<div class="who" style="color:var(--p${S.buzz+1});font-size:20px">${N(S.buzz)} לחצה ראשונה!</div>
-    <div class="btns"><button type="button" class="yes" id="yes">נכון, צעד קדימה</button><button type="button" class="no" id="no">לא נכון</button></div>`;
+    ${isHost?'<div class="btns"><button type="button" class="yes" id="yes">נכון, צעד קדימה</button><button type="button" class="no" id="no">לא נכון</button></div>':'<div class="who">המנחה בודק/ת את התשובה…</div>'}`;
   }
   $('qcard').innerHTML=(S.msg?`<div class="msg">${S.msg}</div>`:'')+`<h3>${esc(q.q)}</h3>
-    ${(()=>{const k=S.qi%2?'girl':'boy';return S.ans?`<div class="ansbox ${k}">${BABY(k)}<div class="ans">${q.a?esc(q.a):'לא הוזנה תשובה לשאלה הזו'}</div></div>`:`<div><button type="button" class="baby ${k}" id="showA" aria-label="הצג תשובה">${BABY(k)}<span>לחצי לתשובה</span></button></div>`})()}
+    ${(()=>{const k=S.qi%2?'girl':'boy';return S.ans?`<div class="ansbox ${k}">${BABY(k)}<div class="ans">${q.a?esc(q.a):'לא הוזנה תשובה לשאלה הזו'}</div></div>`:`<div>${isHost?`<button type="button" class="baby ${k}" id="showA" aria-label="הצג תשובה">${BABY(k)}<span>לחצי לתשובה</span></button>`:`<div class="baby ${k}">${BABY(k)}<span>התשובה מוסתרת</span></div>`}</div>`})()}
     ${act}
     <div class="count">שאלה ${S.qi+1} מתוך ${S.qs.length}</div>`;
   S.moved=-1;
@@ -187,8 +252,8 @@ function renderWin(){
   $('chest').classList.toggle('open',S.opened);
   $('wbox').classList.toggle('shown',S.opened);
   $('reveal').textContent=S.opened?'עכשיו פותחות את התיבה האמיתית!':'';
-  $('openBtn').classList.toggle('hide',S.opened);
-  $('again').classList.toggle('hide',!S.opened);
+  $('openBtn').classList.toggle('hide',S.opened||!isHost);
+  $('again').classList.toggle('hide',!S.opened||!isHost);
 }
 
 function next(){
@@ -222,31 +287,46 @@ function confetti(){
   }
 }
 
-$('n1').addEventListener('input',e=>{S.names[0]=e.target.value;save()});
-$('n2').addEventListener('input',e=>{S.names[1]=e.target.value;save()});
-$('qs').addEventListener('input',e=>{S.text=e.target.value;save()});
-$('steps').addEventListener('input',e=>{S.steps=Math.max(2,Math.min(15,+e.target.value||6));save()});
+$('n1').addEventListener('input',e=>{S.names[0]=e.target.value;save();fill();publishState()});
+$('n2').addEventListener('input',e=>{S.names[1]=e.target.value;save();fill();publishState()});
+$('steps').addEventListener('input',e=>{S.steps=Math.max(2,Math.min(15,+e.target.value||6));save();publishState()});
 $('start').addEventListener('click',()=>{
-  const qs=S.text.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf('|');return k<0?{q:l,a:''}:{q:l.slice(0,k).trim(),a:l.slice(k+1).trim()}});
-  if(!qs.length)return $('err').textContent='צריך להכניס לפחות שאלה אחת';
+  if(!isHost)return;
   $('err').textContent='';
-  Object.assign(S,{qs,qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,phase:'play',opened:false});
+  Object.assign(S,{qs:QUESTIONS,qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,phase:'play',opened:false});
   render();window.scrollTo({top:0,behavior:'smooth'});
+});
+document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{
+  role=b.dataset.role==='host'?'host':+b.dataset.role;
+  try{localStorage.setItem('reveal-role-'+room,String(role))}catch(e){}
+  fill();render();
+}));
+$('share').addEventListener('click',async()=>{
+  const data={title:'בן או בת?',text:'הצטרפי למשחק חשיפת המין',url:shareUrl};
+  if(navigator.share){try{await navigator.share(data)}catch(e){}}
+  else{await navigator.clipboard.writeText(shareUrl);$('share').textContent='הקישור הועתק!';}
+});
+$('copyLink').addEventListener('click',async()=>{
+  await navigator.clipboard.writeText(shareUrl);$('copyLink').textContent='הועתק!';
+  setTimeout(()=>$('copyLink').textContent='העתקת קישור',2000);
 });
 $('qcard').addEventListener('click',e=>{
   if(e.target.closest('#showA')){S.ans=true;render();}
-  const bz=e.target.closest('[data-b]');if(bz){S.buzz=+bz.dataset.b;render();}
+  const bz=e.target.closest('[data-b]');if(bz){const p=+bz.dataset.b;
+    if(isHost){S.buzz=p;render();}
+    else if(mqttClient&&connected){mqttClient.publish(intentTopic,JSON.stringify({type:'buzz',player:p,ts:Date.now()}),{qos:1});bz.disabled=true;bz.querySelector('small').textContent='נשלח!';}
+  }
   if(e.target.id==='skip'){S.msg='';next();}
   if(e.target.id==='yes')answer(true);
   if(e.target.id==='no')answer(false);
 });
 $('openBtn').addEventListener('click',()=>{S.opened=true;renderWin();confetti();});
-$('again').addEventListener('click',()=>{S.phase='setup';fill();render();});
+$('again').addEventListener('click',()=>{Object.assign(S,{phase:'setup',qi:0,pos:[0,0],buzz:null,tried:[],ans:false,msg:'',winner:null,opened:false});fill();render();});
 
 function start(d){
   if(d&&d.phase)Object.assign(S,d);
   else{try{const o=JSON.parse(localStorage.getItem('reveal-setup')||'null');if(o)Object.assign(S,o)}catch(e){}}
-  fill();render();
+  fill();render();connectMqtt();
 }
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
